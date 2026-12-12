@@ -385,6 +385,14 @@ const showAddresses = async () => {
   console.log(paint('dim', `提示：公网地址要真能连进来，还得在路由器把 ${state().port} 端口映射到这台机器。`))
 }
 
+const showUrl = async () => {
+  const data = await api('/reproxy-lan/url')
+  if (!data?.rows) return console.log(paint('red', `✗ 取不到带 token 的地址：${data?.error || '反代插件没响应，或状态文件端口不对。'}`))
+  console.log(paint('bold', '══ 带 token 的访问地址 ══'))
+  for (const row of data.rows) console.log(`  ${row.label}：${row.url || row.hint || '（无）'}`)
+  console.log(paint('dim', '提示：token 每进程随机，重启 dsh web 后旧地址就失效了；手机打开这些地址会自动种 30 天 cookie。'))
+}
+
 const showScanLog = async () => {
   const data = await api('/reproxy-lan/scanlog')
   if (!data) return console.log(paint('red', '✗ 取不到拦截记录：反代插件没响应。'))
@@ -466,14 +474,19 @@ const actions = {
 const main = async () => {
   const args = process.argv.slice(2)
   if (args[0] === '--help' || args[0] === '-h' || args[0] === 'help') {
-    console.log(`用法：reproxy-menu [status|--help]
+    console.log(`用法：reproxy-menu [status|url|--help]
   （无参数）   进入交互菜单：第一行安全提示，输入编号切换开关
   status      只打印当前状态
+  url         打印带当前 token 的局域网访问地址（token 每进程随机）
 与设置页、/lan 斜杠命令、reproxy-lan 读写同一份状态文件。`)
     return 0
   }
   if (args[0] === 'status' || args[0] === '--status') {
     printStatus()
+    return 0
+  }
+  if (args[0] === 'url') {
+    await showUrl()
     return 0
   }
   if (!process.stdin.isTTY) {
