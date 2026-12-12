@@ -27,6 +27,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import zlib from 'node:zlib'
 import { apply as applyTrustedConnection } from './vendor/skip/host.js'
+import { evaluateGate, GATE_ANCHOR_PACKAGES, GATE_VERSIONS, versionSegmentPatternSource } from './vendor/skip/gate.js'
 import {
   blockIp,
   DEFAULT_PORT,
@@ -979,6 +980,42 @@ function registerLanControl(ctx, cfg, log, extra = {}) {
     },
   }
 
+  /** 带当前 token 的局域网地址（token 每进程随机，只能现取，重启即失效）。 */
+  const routeUrl = {
+    kind: 'exact',
+    path: '/reproxy-lan/url',
+    handler: async (req, res) => {
+      if (req.method !== 'GET' && req.method !== 'HEAD') {
+        sendJson(res, 405, { ok: false, error: '只支持 GET' })
+        return
+      }
+      const connection = ctx && typeof ctx.get === 'function' ? ctx.get('connection') : undefined
+      if (!connection || typeof connection.authenticatedUrl !== 'function') {
+        sendJson(res, 503, { ok: false, error: 'connection 服务不可用，拿不到当前 token' })
+        return
+      }
+      const st = getLanState()
+      const port = effectivePort()
+      const base = (host, isV6) => 'http://' + (isV6 ? '[' + host + ']' : host) + ':' + port + '/'
+      const withToken = (url) => {
+        try { return connection.authenticatedUrl(url) } catch { return '' }
+      }
+      const picked = collectAddresses()
+      const rows = []
+      const lan4 = picked.lan4[0]
+      const lan6 = picked.lan6[0]
+      rows.push(lan4
+        ? { id: 'lan4', label: '内网 IPv4', url: withToken(base(lan4.address, false)) }
+        : { id: 'lan4', label: '内网 IPv4', url: '', hint: '没检测到内网 IPv4（网线/Wi-Fi 断了吗？）' })
+      if (st.ipv6 === true) {
+        rows.push(lan6
+          ? { id: 'lan6', label: '内网 IPv6', url: withToken(base(lan6.address, true)) }
+          : { id: 'lan6', label: '内网 IPv6', url: '', hint: '没检测到内网 IPv6 地址' })
+      }
+      sendJson(res, 200, { ok: true, port, rows })
+    },
+  }
+
   /** 公网开关：必须同时给合法密钥；缺密钥直接 400。 */
   const routePublic = {
     kind: 'exact',
@@ -1137,6 +1174,7 @@ function registerLanControl(ctx, cfg, log, extra = {}) {
     ctx.effect(() => webServer.register(routeForwards))
     ctx.effect(() => webServer.register(routeForwardsEnabled))
     ctx.effect(() => webServer.register(routeAddresses))
+    ctx.effect(() => webServer.register(routeUrl))
   } else {
     log('warn', 'webServer 不可用，设置页开关接口未注册')
   }
@@ -1411,6 +1449,44 @@ function applyProxy(ctx, config) {
   const servers = []
   let retryTimer = null
   let disposed = false
+
+  // 免 token 登录是否激活：直接复用 vendor/skip/gate.js 的探针，不在这里另写版本判断。
+  // 休眠时也打一行，省得用户对着 401 不知道为什么。
+  try {
+    const loader = ctx && typeof ctx.get === 'function' ? ctx.get('loader') : undefined
+    const baseUrl = (ctx && typeof ctx.baseUrl === 'string') ? ctx.baseUrl : ''
+    const active = evaluateGate({ loader: loader || (ctx && ctx.loader), baseUrl })
+    const supported = GATE_VERSIONS.join(' / ')
+    if (active) {
+      console.log('[reproxy-lan] 免 token 登录已激活')
+    } else {
+      let runtimeVersion = ''
+      try {
+        const internal = loader && loader.internal
+        if (internal && typeof internal.resolveSync === 'function') {
+          const specifier = GATE_ANCHOR_PACKAGES[0] + '/package.json'
+          const resolved = internal.version === 'v2'
+            ? internal.resolveSync(baseUrl, { specifier, attributes: {} })
+            : internal.resolveSync(specifier, baseUrl, {})
+          const url = resolved && resolved.url
+          if (typeof url === 'string') {
+            if (url.startsWith('file:')) {
+              const manifest = JSON.parse(readFileSync(fileURLToPath(url), 'utf8'))
+              if (manifest && typeof manifest.version === 'string') runtimeVersion = manifest.version
+            } else {
+              const hit = decodeURIComponent(url).match(new RegExp(versionSegmentPatternSource(GATE_ANCHOR_PACKAGES[0])))
+              if (hit) runtimeVersion = hit[1]
+            }
+          }
+        }
+      } catch { runtimeVersion = '' }
+      console.log(runtimeVersion === ''
+        ? '[reproxy-lan] 免 token 登录休眠：宿主版本无法识别（兼容表：' + supported + '）'
+        : '[reproxy-lan] 免 token 登录休眠：DSH ' + runtimeVersion + ' 不在兼容表（当前仅 ' + supported + '）')
+    }
+  } catch (e) {
+    log('warn', '免 token 登录状态检测失败：' + (e && e.message))
+  }
 
   /**
    * 访问过本反代的设备（只留内存，重启清空）：ip → { ip, firstSeen, lastSeen, hits }。
@@ -1718,6 +1794,23 @@ function applyProxy(ctx, config) {
     + '<h2 style="margin:0 0 12px;font-size:20px">404</h2>'
     + '<p style="margin:0;color:#9aa0ad;max-width:560px">页面不存在。</p></body></html>'
 
+  const LOGIN_HELP_HTML = '<!doctype html><html lang="zh-CN"><meta charset="utf-8">'
+    + '<meta name="viewport" content="width=device-width,initial-scale=1">'
+    + '<title>401 · 需要登录</title>'
+    + '<body style="margin:0;font:15px/1.8 -apple-system,system-ui,sans-serif;background:#12141a;color:#e6e8ee;padding:56px 24px">'
+    + '<h2 style="margin:0 0 12px;font-size:20px">401 · 需要登录</h2>'
+    + '<p style="margin:0 0 12px;color:#9aa0ad;max-width:560px">'
+    + '已经尝试自动换取访问 token，但仍然被拒绝。常见原因：'
+    + '</p>'
+    + '<ul style="margin:0 0 16px;padding-left:20px;color:#9aa0ad;max-width:560px">'
+    + '<li>token 属于旧进程：<code>dsh web</code> 重启后旧链接就失效了；</li>'
+    + '<li>这个标签页开太久了：刷新一次；</li>'
+    + '<li>反代刚重启：等几秒再试。</li>'
+    + '</ul>'
+    + '<p style="margin:0;color:#9aa0ad;max-width:560px">'
+    + '仍然不行时，在主机上运行 <code>reproxy-lan url</code> 取带 token 的地址，或重启 <code>dsh web</code> 后再打开。'
+    + '</p></body></html>'
+
   const sendHtml = (res, status, html, extraHeaders = {}) => {
     try {
       const body = Buffer.from(html, 'utf8')
@@ -1871,6 +1964,42 @@ function applyProxy(ctx, config) {
       headers: upstreamHeaders(req, cfg),
     }, (up) => {
       if (res.headersSent) return
+
+      // 局域网零摩擦：首页被官方 BrowserAuth 拒了（401）时，自动换成带当前 token
+      // 的地址再来一次。token 每进程随机，只能现取现用；reproxy_retry 是唯一防循环
+      // 保险（10 秒自动过期）。只拦 GET /：/api、静态资源、WebSocket 一律原样透传。
+      if (up.statusCode === 401 && req.method === 'GET' && !tgt && pathOf(req) === '/') {
+        up.resume() // 丢弃上游 body，否则连接挂着不释放
+        const retried = readCookie(req, 'reproxy_retry') !== ''
+        const connection = !retried && ctx && typeof ctx.get === 'function' ? ctx.get('connection') : undefined
+        if (connection && typeof connection.authenticatedUrl === 'function') {
+          try {
+            // 用连接的真实本地地址拼 authority：Host 头是客户端可伪造的，
+            // 拿它拼带 token 的跳转等于把 token 送给任意域名。
+            const sock = req.socket || {}
+            const rawAddr = typeof sock.localAddress === 'string' ? sock.localAddress.replace(/^::ffff:/, '') : ''
+            const addr = rawAddr === '' ? '' : (net.isIPv6(rawAddr) ? '[' + rawAddr + ']' : rawAddr)
+            const authority = addr === ''
+              ? (req.headers.host || ('127.0.0.1:' + cfg.listenPort))
+              : addr + ':' + (sock.localPort || cfg.listenPort)
+            const location = connection.authenticatedUrl('http://' + authority + '/')
+            res.writeHead(302, {
+              location,
+              'cache-control': 'no-store',
+              'set-cookie': 'reproxy_retry=1; Max-Age=10; Path=/; HttpOnly',
+            })
+            res.end()
+            return
+          } catch (e) {
+            log('warn', '首页 401 自动换 token 失败：' + (e && e.message))
+          }
+        } else if (!retried) {
+          log('warn', '首页 401：拿不到 connection 服务，退回 401 说明页')
+        }
+        sendHtml(res, 401, LOGIN_HELP_HTML)
+        return
+      }
+
       const headers = downHeaders(up.headers)
       if (isImmutableAsset(req.url)) {
         // 内容指纹已变则 URL 变，旧缓存不会命中错误版本
@@ -2146,6 +2275,10 @@ function applyProxy(ctx, config) {
       try { start('::') } catch (e) { log('info', 'IPv6 监听跳过: ' + (e && e.message)) }
     }
     if (getLanState().lanAccess) {
+      try {
+        const lan4 = collectAddresses().lan4[0]
+        if (lan4) console.log('[reproxy-lan] 局域网访问：http://' + lan4.address + ':' + cfg.listenPort + '/ （已自动处理 token）')
+      } catch { /* 地址探测失败就不打这行 */ }
       log('warn', '监听 ' + host + ':' + cfg.listenPort + ' —— 局域网访问已开启，同一网络里的任何设备都能进入 DSH 后台')
     }
     syncForwards()

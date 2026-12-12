@@ -397,6 +397,9 @@ reproxy-lan scan log
 - **精确版本白名单**：runtime 与 connection 包必须成对命中已知版本，否则自动休眠、官方 connection 原样保留
 - **不改 DSH 本体**：只通过官方插件 patch 机制替换那一行，卸载/禁用即完全恢复
 - 当前覆盖：`0.1.2-rc.1` `0.1.5-rc.1/rc.2` `0.1.7-rc.1/rc.2` `0.2.0-rc.1/rc.2` `0.2.1-rc.1~rc.5` `0.2.2-rc.1/rc.2/rc.3`
+- **局域网零摩擦（1.1.2 起）**：首页被 BrowserAuth 拒成 401 时，反代会自动 302 到带当前 token 的地址，并种一个 10 秒的防循环标记；手机打开 `http://<ip>:8080/` 就能直接进后台，不用再抄启动日志里的 token。token 每进程随机，重启 `dsh web` 后旧链接失效，重新打开首页即可。主机上随时可以用 `reproxy-lan url` / `reproxy-menu url` 重新打印带 token 的地址。
+  - **这是有意的取舍**：局域网内「token 保护页」基本名存实亡，等于把后台交给同网段设备；只在自己信任的 Wi-Fi 里开「局域网访问」，别在公共网络上开。
+  - 只拦 `GET /`：`/api`、静态资源和 WebSocket 原样透传；拿不到当前 token 时退回一页可读的 401 说明，不会让反代本身挂掉。
 
 > 这部分参考并内联自 [`@iasiv5/dsh-skip-browser-auth`](https://github.com/iasiv5/dsh-skip-browser-auth)（MIT），
 > 在 `vendor/skip/` 下，保留其 LICENSE 与 NOTICE。
