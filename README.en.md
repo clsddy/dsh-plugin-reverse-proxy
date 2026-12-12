@@ -10,24 +10,23 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="license"></a>
   <a href="https://www.npmjs.com/package/dsh-plugin-reverse-proxy"><img src="https://img.shields.io/npm/v/dsh-plugin-reverse-proxy?label=npm" alt="npm"></a>
   <a href="https://www.npmjs.com/package/dsh-plugin-reverse-proxy"><img src="https://img.shields.io/npm/dm/dsh-plugin-reverse-proxy?label=downloads" alt="downloads"></a>
-  <a href="https://github.com/llifco/dsh-plugin-reverse-proxy/releases/latest"><img src="https://img.shields.io/github/v/release/llifco/dsh-plugin-reverse-proxy?label=release" alt="release"></a>
+  <a href="https://github.com/clsddy/dsh-plugin-reverse-proxy/tags"><img src="https://img.shields.io/github/v/tag/clsddy/dsh-plugin-reverse-proxy?label=tag" alt="tag"></a>
   <img src="https://img.shields.io/badge/dependencies-0-brightgreen.svg" alt="dependencies">
   <img src="https://img.shields.io/badge/build-none-brightgreen.svg" alt="build">
   <a href="#scope"><img src="https://img.shields.io/badge/dsh-0.2.2--rc.1~rc.3-blueviolet.svg" alt="dsh"></a>
-  <a href="https://github.com/llifco/dsh-plugin-reverse-proxy/actions"><img src="https://img.shields.io/github/actions/workflow/status/llifco/dsh-plugin-reverse-proxy/publish.yml?label=publish" alt="publish"></a>
-  <a href="https://github.com/llifco/dsh-plugin-reverse-proxy/stargazers"><img src="https://img.shields.io/github/stars/llifco/dsh-plugin-reverse-proxy" alt="stars"></a>
+  <a href="https://github.com/clsddy/dsh-plugin-reverse-proxy/stargazers"><img src="https://img.shields.io/github/stars/clsddy/dsh-plugin-reverse-proxy" alt="stars"></a>
   <a href="#community"><img src="https://img.shields.io/badge/QQ%20group-1065464637-12B7F5.svg" alt="QQ group"></a>
 </p>
 
 > One command and any device on your LAN — phone, tablet, another laptop — can open your DSH web UI,
 > **without copying the random token out of the startup log**.
 ```bash
-dsh plugin --profile web add dsh-plugin-reverse-proxy   # recommended: npm package, no build
+dsh plugin --profile web add "github:clsddy/dsh-plugin-reverse-proxy#v1.1.2-lan-autologin"   # this fork's tag, reproducible
 ```
 
 Then open **Settings → LAN access**: it listens on loopback only by default, flip the switch,
 confirm — your phone can connect.
-(You can also install from source: `github:llifco/dsh-plugin-reverse-proxy`, see [Install](#install).)
+(You can also install from source: `github:clsddy/dsh-plugin-reverse-proxy`, see [Install](#install).)
 
 
 ---
@@ -421,7 +420,7 @@ or search `reverse-proxy` in the plugin marketplace and hit Install.
 **From source**
 
 ```bash
-git clone https://github.com/llifco/dsh-plugin-reverse-proxy.git
+git clone https://github.com/clsddy/dsh-plugin-reverse-proxy.git
 cd dsh-plugin-reverse-proxy
 dsh plugin --profile web add .
 ```
@@ -557,4 +556,4 @@ around it.
 
 Questions, ideas and war stories: **QQ group 1065464637**.
 
-For bugs, please open an [Issue](https://github.com/llifco/dsh-plugin-reverse-proxy/issues/new/choose) — the template asks for your DSH version, switch state and logs, which is far faster than guessing.
+For bugs, please open an [Issue](https://github.com/clsddy/dsh-plugin-reverse-proxy/issues/new/choose) — the template asks for your DSH version, switch state and logs, which is far faster than guessing.

@@ -55,14 +55,15 @@
     "email": "3538638569@qq.com",
     "url": "https://github.com/llifco"
   },
+  "contributors": ["clsddy"],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/llifco/dsh-plugin-reverse-proxy.git"
+    "url": "git+https://github.com/clsddy/dsh-plugin-reverse-proxy.git"
   },
   "bugs": {
-    "url": "https://github.com/llifco/dsh-plugin-reverse-proxy/issues"
+    "url": "https://github.com/clsddy/dsh-plugin-reverse-proxy/issues"
   },
-  "homepage": "https://github.com/llifco/dsh-plugin-reverse-proxy#readme",
+  "homepage": "https://github.com/clsddy/dsh-plugin-reverse-proxy#readme",
   "bin": {
     "reproxy-menu": "./bin/reproxy-menu.mjs",
     "reproxy": "./bin/reproxy-menu.mjs"

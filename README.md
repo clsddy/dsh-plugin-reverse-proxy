@@ -10,12 +10,11 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="license"></a>
   <a href="https://www.npmjs.com/package/dsh-plugin-reverse-proxy"><img src="https://img.shields.io/npm/v/dsh-plugin-reverse-proxy?label=npm" alt="npm"></a>
   <a href="https://www.npmjs.com/package/dsh-plugin-reverse-proxy"><img src="https://img.shields.io/npm/dm/dsh-plugin-reverse-proxy?label=downloads" alt="downloads"></a>
-  <a href="https://github.com/llifco/dsh-plugin-reverse-proxy/releases/latest"><img src="https://img.shields.io/github/v/release/llifco/dsh-plugin-reverse-proxy?label=release" alt="release"></a>
+  <a href="https://github.com/clsddy/dsh-plugin-reverse-proxy/tags"><img src="https://img.shields.io/github/v/tag/clsddy/dsh-plugin-reverse-proxy?label=tag" alt="tag"></a>
   <img src="https://img.shields.io/badge/dependencies-0-brightgreen.svg" alt="dependencies">
   <img src="https://img.shields.io/badge/build-none-brightgreen.svg" alt="build">
   <a href="#适用范围"><img src="https://img.shields.io/badge/dsh-0.2.2--rc.1~rc.3-blueviolet.svg" alt="dsh"></a>
-  <a href="https://github.com/llifco/dsh-plugin-reverse-proxy/actions"><img src="https://img.shields.io/github/actions/workflow/status/llifco/dsh-plugin-reverse-proxy/publish.yml?label=publish" alt="publish"></a>
-  <a href="https://github.com/llifco/dsh-plugin-reverse-proxy/stargazers"><img src="https://img.shields.io/github/stars/llifco/dsh-plugin-reverse-proxy" alt="stars"></a>
+  <a href="https://github.com/clsddy/dsh-plugin-reverse-proxy/stargazers"><img src="https://img.shields.io/github/stars/clsddy/dsh-plugin-reverse-proxy" alt="stars"></a>
   <a href="#%E4%BA%A4%E6%B5%81%E7%BE%A4"><img src="https://img.shields.io/badge/QQ%E7%BE%A4-1065464637-12B7F5.svg" alt="QQ 群"></a>
 </p>
 
@@ -23,12 +22,15 @@
 > **而且不用再从启动日志里抄那串随机 token**。
 > 出门在外想用？打开「公网访问」设个密钥，地址变成 `http://公网IP:8080/你的密钥`——不知道密钥的人只会看到 404。
 
+> **本仓库是 fork**：基于上游 `llifco/dsh-plugin-reverse-proxy` v1.1.0，两处改动（打包修复、局域网自动登录）。
+> 安装请用本仓库的 tag：`v1.1.2-lan-autologin`。
+
 ```bash
-dsh plugin --profile web add dsh-plugin-reverse-proxy   # 推荐：npm 包，免构建
+dsh plugin --profile web add "github:clsddy/dsh-plugin-reverse-proxy#v1.1.2-lan-autologin"   # 本仓库 tag，可复现
 ```
 
 装完打开 **设置 → 局域网访问**：默认只监听本机，点开关 → 确认 → 手机就能进。
-（也可以 `github:llifco/dsh-plugin-reverse-proxy` 从源码装，见 [安装](#安装)。）
+（也可以 `github:clsddy/dsh-plugin-reverse-proxy` 从源码装，见 [安装](#安装)。）
 
 ---
 
@@ -463,7 +465,7 @@ dsh plugin --profile web add dsh-plugin-reverse-proxy
 **从源码装**
 
 ```bash
-git clone https://github.com/llifco/dsh-plugin-reverse-proxy.git
+git clone https://github.com/clsddy/dsh-plugin-reverse-proxy.git
 cd dsh-plugin-reverse-proxy
 dsh plugin --profile web add .
 ```
@@ -615,4 +617,4 @@ MIT（`vendor/skip/` 内代码来自 @iasiv5/dsh-skip-browser-auth，同样 MIT�
 
 问题、想法、踩坑都欢迎来聊：**QQ 群 1065464637**。
 
-提 bug 的话，直接开 [Issue](https://github.com/llifco/dsh-plugin-reverse-proxy/issues/new/choose) 更好查——模板里会问 DSH 版本、开关状态和日志，比来回猜快得多。
+提 bug 的话，直接开 [Issue](https://github.com/clsddy/dsh-plugin-reverse-proxy/issues/new/choose) 更好查——模板里会问 DSH 版本、开关状态和日志，比来回猜快得多。
