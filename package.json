@@ -14,6 +14,8 @@
     "index.js",
     "cordis.patch.yml",
     "lan-access.js",
+    "adb-link.js",
+    "mdns-adb.js",
     "bin",
     "README.md",
     "README.en.md",
